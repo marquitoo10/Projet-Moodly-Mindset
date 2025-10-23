@@ -22,6 +22,13 @@ const Home = ({ onNavigate }) => {
         >
           Se connecter
         </button>
+
+        <button 
+  className="start-button manager-btn"
+  onClick={() => onNavigate('manager-login')}
+>
+  Espace Manager
+</button>
       </div>
     </div>
   );

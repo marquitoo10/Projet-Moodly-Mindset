@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { supabase } from '../supabaseClient';
 
 const Login = ({ onNavigate }) => {
   const [formData, setFormData] = useState({
@@ -7,6 +8,7 @@ const Login = ({ onNavigate }) => {
   });
 
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -39,15 +41,31 @@ const Login = ({ onNavigate }) => {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = validateForm();
     
     if (Object.keys(newErrors).length === 0) {
-      console.log('Connexion réussie:', formData);
-      alert('Connexion réussie !');
-      // Redirection automatique vers la page d'humeur
-      onNavigate('mood');
+      setLoading(true);
+      
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: formData.email,
+          password: formData.password
+        });
+
+        if (error) throw error;
+
+        if (data.user) {
+          alert('Connexion réussie !');
+          onNavigate('mood');
+        }
+      } catch (error) {
+        console.error('Erreur connexion:', error);
+        alert(`Erreur: ${error.message}`);
+      } finally {
+        setLoading(false);
+      }
     } else {
       setErrors(newErrors);
     }
@@ -68,6 +86,7 @@ const Login = ({ onNavigate }) => {
             value={formData.email}
             onChange={handleChange}
             placeholder="Entrez votre adresse email"
+            disabled={loading}
           />
           {errors.email && <span className="error-message">{errors.email}</span>}
         </div>
@@ -81,12 +100,17 @@ const Login = ({ onNavigate }) => {
             value={formData.password}
             onChange={handleChange}
             placeholder="Entrez votre mot de passe"
+            disabled={loading}
           />
           {errors.password && <span className="error-message">{errors.password}</span>}
         </div>
 
-        <button type="submit" className="submit-button">
-          Se connecter
+        <button 
+          type="submit" 
+          className="submit-button"
+          disabled={loading}
+        >
+          {loading ? 'Connexion...' : 'Se connecter'}
         </button>
       </form>
 
@@ -95,7 +119,7 @@ const Login = ({ onNavigate }) => {
           Pas encore de compte ?{' '}
           <span 
             className="link-text"
-            onClick={() => onNavigate('signup')}
+            onClick={() => !loading && onNavigate('signup')}
           >
             S'inscrire
           </span>
@@ -104,6 +128,7 @@ const Login = ({ onNavigate }) => {
         <button 
           className="back-button"
           onClick={() => onNavigate('home')}
+          disabled={loading}
         >
           Retour à l'accueil
         </button>

@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
+import { supabase } from '../supabaseClient';
 
 const Signup = ({ onNavigate }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    role: '',
+    role: 'employee',
     password: '',
     confirmPassword: ''
   });
 
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -58,15 +60,38 @@ const Signup = ({ onNavigate }) => {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = validateForm();
     
     if (Object.keys(newErrors).length === 0) {
-      console.log('Formulaire soumis:', formData);
-      alert('Inscription réussie !');
-      // Redirection automatique vers la page d'humeur après inscription
-      onNavigate('mood');
+      setLoading(true);
+      
+      try {
+        // Inscription avec Supabase Auth - le trigger créera automatiquement le profil
+        const { data, error } = await supabase.auth.signUp({
+          email: formData.email,
+          password: formData.password,
+          options: {
+            data: {
+              name: formData.name,
+              role: formData.role
+            }
+          }
+        });
+
+        if (error) throw error;
+
+        if (data.user) {
+          alert('Inscription réussie ! Vérifiez votre email pour confirmer votre compte.');
+          onNavigate('login');
+        }
+      } catch (error) {
+        console.error('Erreur inscription:', error);
+        alert(`Erreur: ${error.message}`);
+      } finally {
+        setLoading(false);
+      }
     } else {
       setErrors(newErrors);
     }
@@ -78,10 +103,90 @@ const Signup = ({ onNavigate }) => {
       <p className="signup-subtitle">Créez votre compte</p>
       
       <form onSubmit={handleSubmit}>
-        {/* ... (le reste du formulaire reste identique) ... */}
-        
-        <button type="submit" className="submit-button">
-          S'inscrire
+        {/* Champ Nom */}
+        <div className="form-group">
+          <label htmlFor="name">Nom complet</label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            value={formData.name}
+            onChange={handleChange}
+            placeholder="Entrez votre nom complet"
+            disabled={loading}
+          />
+          {errors.name && <span className="error-message">{errors.name}</span>}
+        </div>
+
+        {/* ✅ Champ Email */}
+        <div className="form-group">
+          <label htmlFor="email">Adresse email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="Entrez votre adresse email"
+            disabled={loading}
+          />
+          {errors.email && <span className="error-message">{errors.email}</span>}
+        </div>
+
+        {/* Champ Rôle */}
+        <div className="form-group">
+          <label htmlFor="role">Rôle</label>
+          <select
+            id="role"
+            name="role"
+            value={formData.role}
+            onChange={handleChange}
+            disabled={loading}
+          >
+            <option value="employee">Employé</option>
+            <option value="manager">Manager</option>
+          </select>
+          {errors.role && <span className="error-message">{errors.role}</span>}
+        </div>
+
+        {/* Champ Mot de passe */}
+        <div className="form-group">
+          <label htmlFor="password">Mot de passe</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            value={formData.password}
+            onChange={handleChange}
+            placeholder="Créez un mot de passe"
+            disabled={loading}
+          />
+          {errors.password && <span className="error-message">{errors.password}</span>}
+        </div>
+
+        {/* Champ Confirmation mot de passe */}
+        <div className="form-group">
+          <label htmlFor="confirmPassword">Confirmer le mot de passe</label>
+          <input
+            type="password"
+            id="confirmPassword"
+            name="confirmPassword"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            placeholder="Confirmez votre mot de passe"
+            disabled={loading}
+          />
+          {errors.confirmPassword && (
+            <span className="error-message">{errors.confirmPassword}</span>
+          )}
+        </div>
+
+        <button 
+          type="submit" 
+          className="submit-button"
+          disabled={loading}
+        >
+          {loading ? 'Inscription en cours...' : "S'inscrire"}
         </button>
       </form>
 
@@ -90,7 +195,7 @@ const Signup = ({ onNavigate }) => {
           Déjà un compte ?{' '}
           <span 
             className="link-text"
-            onClick={() => onNavigate('login')}
+            onClick={() => !loading && onNavigate('login')}
           >
             Se connecter
           </span>
@@ -100,6 +205,7 @@ const Signup = ({ onNavigate }) => {
       <button 
         className="back-button"
         onClick={() => onNavigate('home')}
+        disabled={loading}
       >
         Retour à l'accueil
       </button>
